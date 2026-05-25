@@ -1,97 +1,250 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Metal Price Tracker
 
-# Getting Started
+Production-ready **React Native CLI** app for tracking live spot prices of Gold, Silver, Platinum, and Palladium.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Tech Stack
 
-## Step 1: Start Metro
+| Layer | Library |
+|-------|---------|
+| Framework | React Native CLI 0.85 |
+| Language | TypeScript (strict) |
+| Navigation | React Navigation (Native Stack) |
+| Data fetching | TanStack Query v5 |
+| State | Zustand (+ AsyncStorage persist for theme) |
+| HTTP | Axios |
+| Animations | React Native Reanimated 3 |
+| Gestures | React Native Gesture Handler |
+| Layout | StyleSheet (finance-oriented design system) |
+| Offline | `@react-native-community/netinfo` |
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Features
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- **Independent loading/error per metal** — Gold can fail while Silver loads
+- **Skeleton shimmer** placeholders while loading
+- **Per-metal retry** — refetches only the failed query
+- **Auto-refresh** every 15 minutes (live LBMA API) or 30s (mock mode)
+- **Pull to refresh** on Home and Details
+- **Metal details** — open/close/high/low, market status, timestamps
+- **Price history chart** with 1D / 1W / 1M tabs
+- **Dark / light theme** toggle (persisted)
+- **Offline banner** when network is unavailable
+- **Live LBMA spot API** via [Minted Metal](https://mintedmetal.com/api/) (free, no API key)
+- **Mock mode** available for offline development
 
-```sh
-# Using npm
-npm start
+---
 
-# OR using Yarn
-yarn start
+## Prerequisites (install on your machine)
+
+### Required for everyone
+
+1. **Node.js** ≥ 22.11 (see `package.json` engines)
+2. **npm** or **yarn**
+3. **Watchman** (macOS): `brew install watchman`
+4. **JDK 17** (Android): `brew install --cask zulu@17`
+5. **Android Studio** with:
+   - Android SDK Platform 35
+   - Android SDK Build-Tools
+   - Android Emulator or physical device
+6. **Xcode** (iOS, macOS only) with Command Line Tools
+7. **CocoaPods** (iOS): `sudo gem install cocoapods` or `brew install cocoapods`
+
+### React Native environment
+
+Follow the official guide: [React Native Environment Setup](https://reactnative.dev/docs/set-up-your-environment)
+
+Choose **React Native CLI** (not Expo).
+
+---
+
+## Project Setup
+
+### 1. Install JavaScript dependencies
+
+```bash
+cd simplify-money-gold-purchase-app
+npm install
 ```
 
-## Step 2: Build and run your app
+### 2. iOS native dependencies (macOS only)
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
+```bash
+cd ios
+bundle install        # first time only
 bundle exec pod install
+cd ..
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+### 3. Start Metro
 
-```sh
-# Using npm
+```bash
+npm start
+```
+
+### 4. Run the app
+
+**Android:**
+```bash
+npm run android
+```
+
+**iOS:**
+```bash
+npm run ios
+```
+
+---
+
+## NPM Packages (installed via `npm install`)
+
+These are already listed in `package.json`:
+
+```bash
+# Navigation
+@react-navigation/native
+@react-navigation/native-stack
+react-native-screens
+
+# Data & state
+@tanstack/react-query
+zustand
+axios
+
+# Animations & gestures
+react-native-reanimated
+react-native-gesture-handler
+
+# Utilities
+react-native-safe-area-context
+@react-native-async-storage/async-storage
+@react-native-community/netinfo
+```
+
+### Post-install native steps
+
+**Reanimated** — `babel.config.js` already includes:
+```js
+plugins: ['react-native-reanimated/plugin'],  // must be last
+```
+
+**Gesture Handler** — `index.js` already imports:
+```js
+import 'react-native-gesture-handler';
+```
+
+After adding native modules, always rebuild:
+```bash
+# iOS
+cd ios && pod install && cd ..
 npm run ios
 
-# OR using Yarn
-yarn ios
+# Android
+npm run android
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+---
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## Folder Structure
 
-## Step 3: Modify your app
+```
+src/
+├── api/              # Axios client, endpoints, API facade
+├── services/         # Metal price service (mock + real API hook)
+├── hooks/            # useMetalPrice, useMetalDetails, useRefreshPrices
+├── store/            # Zustand (theme, offline)
+├── navigation/       # Native stack navigator
+├── screens/          # HomeScreen, MetalDetailsScreen
+├── components/       # MetalCard, SkeletonLoader, PriceChart, etc.
+├── constants/        # Metals, theme, query keys, API config
+├── utils/            # Error classification, formatters, dates
+└── types/            # TypeScript interfaces
+```
 
-Now that you have successfully run the app, let's make changes!
+---
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+## Architecture Highlights
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+### Independent queries per metal
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+Each `MetalCard` calls `useMetalPrice(metal)` with its own `queryKey`:
 
-## Congratulations! :tada:
+```ts
+queryKeys.metalPrice('gold')  // separate from silver, etc.
+```
 
-You've successfully run and modified your React Native App. :partying_face:
+### Query defaults
 
-### Now what?
+- `refetchInterval`: 15m (live) / 30s (mock)
+- `retry`: 2
+- `refetchOnReconnect`: true
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+### Error handling
 
-# Troubleshooting
+`src/utils/errorUtils.ts` classifies:
+- Network / offline
+- Timeout
+- Empty response
+- Invalid data
+- API failures
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+### Live API (default)
 
-# Learn More
+Prices come from **Minted Metal** — open, CORS-enabled LBMA benchmarks:
 
-To learn more about React Native, take a look at the following resources:
+```
+GET https://mintedmetal.com/api/prices.json
+```
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- No API key required (CC BY 4.0 — attribution shown in app)
+- Updates twice daily on weekdays
+- App polls every **15 minutes** (per provider guidance)
+- One HTTP request fetches all 4 metals (cached + deduped in `metalPriceService`)
+
+### Mock mode (offline dev)
+
+Set `useMockApi: true` in `src/constants/api.ts` for simulated prices with 30s refresh.
+
+### Optional paid API
+
+For intraday OHLC history, wire [metals-api.com](https://metals-api.com/) in `src/api/client.ts` using `METALS_API_KEY`.
+
+---
+
+## Navigation
+
+```
+HomeScreen → MetalDetailsScreen
+```
+
+```ts
+navigation.navigate('MetalDetails', { metal: 'gold' });
+```
+
+---
+
+## Troubleshooting
+
+| Issue | Fix |
+|-------|-----|
+| Metro cache issues | `npm start -- --reset-cache` |
+| iOS build fails | `cd ios && pod deintegrate && pod install` |
+| Reanimated worklet error | Ensure babel plugin is **last** in `babel.config.js` |
+| Android SDK not found | Set `ANDROID_HOME` in shell profile |
+| Gesture handler crash | Confirm `import 'react-native-gesture-handler'` is first in `index.js` |
+
+---
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm start` | Start Metro bundler |
+| `npm run android` | Run on Android |
+| `npm run ios` | Run on iOS |
+| `npm run lint` | ESLint |
+| `npm test` | Jest |
+
+---
+
+## License
+
+Private — Simplify Money assignment project.
